@@ -365,7 +365,7 @@ def alerts_csv(data: dict, filters: dict, sensitivity: float) -> Response:
 
 
 # ---------------------------------------------------------------------------
-# Routes
+# Routes (dual decorators handle both /api/* and stripped /* paths on Vercel)
 # ---------------------------------------------------------------------------
 def make_filters(user_id, user_type, category, upi_app, bank) -> dict:
     return {"user_id": user_id, "user_type": user_type, "category": category, "upi_app": upi_app, "bank": bank}
@@ -381,6 +381,7 @@ Sensitivity = Query(3.0, ge=1.0, le=10.0, description="amount_vs_median threshol
 
 
 @app.get("/api/analyze")
+@app.get("/analyze")
 def analyze_sample(user_id: str = UserId, user_type: str = UserType, category: str = Category,
                    upi_app: str = UpiApp, bank: str = Bank, alert_sensitivity: float = Sensitivity):
     filters = make_filters(user_id, user_type, category, upi_app, bank)
@@ -388,6 +389,7 @@ def analyze_sample(user_id: str = UserId, user_type: str = UserType, category: s
 
 
 @app.post("/api/upload")
+@app.post("/upload")
 def analyze_upload(file: UploadFile = File(...), user_id: str = UserId, user_type: str = UserType,
                    category: str = Category, upi_app: str = UpiApp, bank: str = Bank,
                    alert_sensitivity: float = Sensitivity):
@@ -396,6 +398,7 @@ def analyze_upload(file: UploadFile = File(...), user_id: str = UserId, user_typ
 
 
 @app.get("/api/export-alerts")
+@app.get("/export-alerts")
 def export_sample(user_id: str = UserId, user_type: str = UserType, category: str = Category,
                   upi_app: str = UpiApp, bank: str = Bank, alert_sensitivity: float = Sensitivity):
     filters = make_filters(user_id, user_type, category, upi_app, bank)
@@ -403,6 +406,7 @@ def export_sample(user_id: str = UserId, user_type: str = UserType, category: st
 
 
 @app.post("/api/export-alerts")
+@app.post("/export-alerts")
 def export_upload(file: UploadFile = File(...), user_id: str = UserId, user_type: str = UserType,
                   category: str = Category, upi_app: str = UpiApp, bank: str = Bank,
                   alert_sensitivity: float = Sensitivity):
@@ -412,5 +416,5 @@ def export_upload(file: UploadFile = File(...), user_id: str = UserId, user_type
 
 # Local development only: serve the frontend from the same server
 # (`uvicorn api.index:app --reload`). On Vercel, /public is served as static files.
-if PUBLIC_DIR.exists():
+if not os.getenv("VERCEL") and PUBLIC_DIR.exists():
     app.mount("/", StaticFiles(directory=PUBLIC_DIR, html=True), name="static")
