@@ -1,0 +1,135 @@
+{
+  "generated_at": "2026-12-30 10:17 UTC",
+  "split": {
+    "method": "chronological",
+    "warmup_excluded_before": "2025-02-01",
+    "train_period": "Feb 2025 - Sep 2025",
+    "test_period": "Oct 2025 - Dec 2025",
+    "train_rows": 14944,
+    "train_anomalies": 271,
+    "test_rows": 5532,
+    "test_anomalies": 112,
+    "test_anomalies_by_type": {
+      "high_amount": 53,
+      "odd_hour": 4,
+      "rapid_burst": 44,
+      "duplicate": 8,
+      "new_device_city": 3
+    }
+  },
+  "models": [
+    {
+      "Model": "Gradient Boosting",
+      "Precision": 0.8678,
+      "Recall": 0.9375,
+      "F1-Score": 0.9013,
+      "ROC-AUC": 0.9987
+    },
+    {
+      "Model": "Random Forest",
+      "Precision": 0.8346,
+      "Recall": 0.9464,
+      "F1-Score": 0.887,
+      "ROC-AUC": 0.9989
+    },
+    {
+      "Model": "Binary Logistic Regression (BLR)",
+      "Precision": 0.6871,
+      "Recall": 1.0,
+      "F1-Score": 0.8145,
+      "ROC-AUC": 0.9963
+    },
+    {
+      "Model": "Decision Tree",
+      "Precision": 0.7234,
+      "Recall": 0.9107,
+      "F1-Score": 0.8063,
+      "ROC-AUC": 0.9537
+    }
+  ],
+  "rule_engine_test": {
+    "Precision": 0.3077,
+    "Recall": 0.8214,
+    "F1-Score": 0.4477,
+    "ROC-AUC": null
+  },
+  "detection_rate_by_type": {
+    "Binary Logistic Regression (BLR)": {
+      "high_amount": 100.0,
+      "odd_hour": 100.0,
+      "rapid_burst": 100.0,
+      "duplicate": 100.0,
+      "new_device_city": 100.0
+    },
+    "Decision Tree": {
+      "high_amount": 98.1,
+      "odd_hour": 100.0,
+      "rapid_burst": 86.4,
+      "duplicate": 62.5,
+      "new_device_city": 100.0
+    },
+    "Random Forest": {
+      "high_amount": 96.2,
+      "odd_hour": 100.0,
+      "rapid_burst": 90.9,
+      "duplicate": 100.0,
+      "new_device_city": 100.0
+    },
+    "Gradient Boosting": {
+      "high_amount": 88.7,
+      "odd_hour": 100.0,
+      "rapid_burst": 97.7,
+      "duplicate": 100.0,
+      "new_device_city": 100.0
+    },
+    "Rule Engine (threshold 3.0)": {
+      "high_amount": 100.0,
+      "odd_hour": 100.0,
+      "rapid_burst": 54.5,
+      "duplicate": 100.0,
+      "new_device_city": 100.0
+    }
+  },
+  "feature_importance": [
+    {
+      "feature": "amount",
+      "importance": 0.2501
+    },
+    {
+      "feature": "amount_vs_median",
+      "importance": 0.2109
+    },
+    {
+      "feature": "mins_since_prev",
+      "importance": 0.1125
+    },
+    {
+      "feature": "category_Transfer",
+      "importance": 0.0997
+    },
+    {
+      "feature": "category_Shopping",
+      "importance": 0.0777
+    },
+    {
+      "feature": "txns_last_5min",
+      "importance": 0.067
+    },
+    {
+      "feature": "new_payee",
+      "importance": 0.055
+    },
+    {
+      "feature": "txn_type_P2P",
+      "importance": 0.0497
+    },
+    {
+      "feature": "hour",
+      "importance": 0.0255
+    },
+    {
+      "feature": "category_Groceries",
+      "importance": 0.0155
+    }
+  ]
+}

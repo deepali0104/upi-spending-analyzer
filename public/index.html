@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UPI Spending Analyzer &amp; Anomaly Alerts</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Header: title, data source, upload + download -->
+  <header class="header">
+    <div>
+      <h1>UPI Spending Analyzer &amp; Anomaly Alerts</h1>
+      <p class="subtitle">Spending patterns across 50 users, with explainable unusual-payment alerts</p>
+      <p class="source">Data: <span id="data-source">Sample dataset (upi_transactions.csv)</span>
+        <button id="reset-btn" class="link-btn hidden" type="button">Use sample data</button>
+      </p>
+    </div>
+    <div class="header-actions">
+      <label class="btn btn-secondary" for="file-input">Upload CSV</label>
+      <input id="file-input" type="file" accept=".csv" hidden>
+      <button id="download-btn" class="btn btn-primary" type="button">Download Flagged Alerts CSV</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Filter bar (dropdown options are filled from the API response) -->
+    <section class="card filter-bar">
+      <label>User
+        <select id="filter-user_id" data-filter="user_id"><option>All</option></select>
+      </label>
+      <label id="user-type-wrap">User type
+        <select id="filter-user_type" data-filter="user_type"><option>All</option></select>
+      </label>
+      <label>Category
+        <select id="filter-category" data-filter="category"><option>All</option></select>
+      </label>
+      <label>UPI app
+        <select id="filter-upi_app" data-filter="upi_app"><option>All</option></select>
+      </label>
+      <label>Bank
+        <select id="filter-bank" data-filter="bank"><option>All</option></select>
+      </label>
+      <label class="slider-label">High-amount alert at <strong id="sensitivity-value">3.0</strong>x user's median
+        <input id="sensitivity" type="range" min="2.0" max="5.0" step="0.1" value="3.0">
+      </label>
+      <button id="apply-btn" class="btn btn-primary" type="button">Apply Filters</button>
+    </section>
+
+    <p id="status" class="status hidden" role="status"></p>
+
+    <!-- KPI cards -->
+    <section class="kpi-grid">
+      <div class="card kpi"><span class="kpi-label">Total Spent</span><span class="kpi-value" id="kpi-spent">-</span><span class="kpi-sub">SUCCESS only</span></div>
+      <div class="card kpi"><span class="kpi-label">Successful Txns</span><span class="kpi-value" id="kpi-txns">-</span><span class="kpi-sub" id="kpi-failed"></span></div>
+      <div class="card kpi"><span class="kpi-label">Avg Spend</span><span class="kpi-value" id="kpi-avg">-</span><span class="kpi-sub">per successful payment</span></div>
+      <div class="card kpi"><span class="kpi-label">Success Rate</span><span class="kpi-value" id="kpi-rate">-</span><span class="kpi-sub">of all attempts</span></div>
+      <div class="card kpi kpi-alert"><span class="kpi-label">Flagged Alerts</span><span class="kpi-value" id="kpi-flagged">-</span><span class="kpi-sub" id="kpi-flagged-period">after warm-up</span></div>
+    </section>
+
+    <!-- 2x2 chart grid -->
+    <section class="chart-grid">
+      <div class="card chart-card"><div class="loader"></div><img id="chart-category_spend" alt="Total successful spending by category"></div>
+      <div class="card chart-card"><div class="loader"></div><img id="chart-day_hour_heatmap" alt="Day of week by hour of day spending heatmap"></div>
+      <div class="card chart-card"><div class="loader"></div><img id="chart-app_bank" alt="Spending by UPI app and bank"></div>
+      <div class="card chart-card"><div class="loader"></div><img id="chart-recall_by_type" alt="Rule alert recall by anomaly type"></div>
+    </section>
+
+    <!-- Rule evaluation -->
+    <section class="card">
+      <h2>Rule Engine vs. Labelled Anomalies</h2>
+      <p class="note" id="eval-note">Rules are graded against <code>is_anomaly</code> after the warm-up month. The labels are never used to raise an alert.</p>
+      <div class="stat-row" id="eval-stats"></div>
+    </section>
+
+    <!-- Alert table -->
+    <section class="card">
+      <div class="table-head">
+        <h2>Top 50 Unusual-Payment Alerts</h2>
+        <input id="alert-search" type="search" placeholder="Search user, merchant, reason...">
+      </div>
+      <p class="note">
+        Rules: <b>high_amount</b> amount at or above the slider value × the user's median ·
+        <b>odd_hour</b> 00:00-04:59 and at least 1.5× median ·
+        <b>rapid_burst</b> 3+ payments in 5 min ·
+        <b>duplicate</b> same amount and payee within 5 min ·
+        <b>new_device_city</b> new device and new city together.
+        <span class="badge high">High</span> = several rules, a duplicate, or new device + city.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Timestamp</th><th>User</th><th>Merchant</th><th>Category</th><th class="num">Amount (₹)</th><th>Status</th><th>Severity</th><th>Alert Reason</th></tr>
+          </thead>
+          <tbody id="alerts-body"><tr><td colspan="8" class="empty">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Model benchmark (static JSON from model_comparison.py) -->
+    <section class="card">
+      <h2>ML Model Benchmark: predicting <code>is_anomaly</code></h2>
+      <p class="note" id="metrics-meta">Loading model_metrics.json...</p>
+      <div class="benchmark-grid">
+        <div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Model</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1-Score</th><th class="num">ROC-AUC</th></tr></thead>
+              <tbody id="models-body"></tbody>
+            </table>
+          </div>
+          <h3 class="mt">Detection Rate (Recall %) by Anomaly Type, test months</h3>
+          <div class="table-wrap">
+            <table>
+              <thead id="types-head"></thead>
+              <tbody id="types-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h3>Top 10 Feature Importances (Random Forest)</h3>
+          <div id="importance-chart" class="bar-chart"></div>
+        </div>
+      </div>
+      <p class="note method-note" id="method-note"></p>
+    </section>
+  </main>
+
+  <footer class="footer">Built with FastAPI, pandas, Matplotlib, Seaborn and scikit-learn · Synthetic data</footer>
+  <script src="app.js"></script>
+</body>
+</html>

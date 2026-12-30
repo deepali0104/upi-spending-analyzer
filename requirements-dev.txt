@@ -1,0 +1,5 @@
+# Local development: everything the API needs, plus the offline ML script
+# (model_comparison.py) and a local web server.
+-r requirements.txt
+scikit-learn==1.9.1
+uvicorn==0.54.0

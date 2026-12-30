@@ -1,0 +1,9 @@
+# Runtime dependencies for the Vercel serverless API (api/index.py).
+# scikit-learn is deliberately NOT here: the API doesn't train models, and
+# leaving it (and scipy) out keeps the function well under Vercel's size limit.
+fastapi==0.143.0
+python-multipart==0.0.32
+pandas==3.0.6
+numpy==2.5.4
+matplotlib==3.11.2
+seaborn==0.13.2
